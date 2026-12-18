@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12242b">
+<meta name="description" content="雾灯遗迹：一段在青雾中重燃古灯的 2–4 人浏览器合作远征，也可独自离线训练。">
+<title>雾灯遗迹 · Fog Lantern Ruins</title>
+<link rel="icon" type="image/webp" href="./art/fog-lantern-logo.webp">
+</head>
+<body>
+<svg class="exp-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="exp-diamond" viewBox="0 0 32 32"><path d="M16 3 29 16 16 29 3 16Z"/><path d="M16 8v16m-5-8h10M16 12l4 4-4 4-4-4Z"/></symbol>
+  <symbol id="exp-chain" viewBox="0 0 32 32"><path d="M7 25 24 8l2-3-3 1L6 23m3-2 3 3m7-17c-6 1-11 5-12 8m19-1c-1 5-5 9-10 11"/><circle cx="6" cy="26" r="2"/></symbol>
+  <symbol id="exp-cleave" viewBox="0 0 32 32"><path d="M4 21C10 9 21 6 28 8c-3 7-9 12-18 14m-5 2c7 1 15-2 21-7m-16 8-3 3m1-11 3-3"/><path d="M23 5l1-2m4 9h2"/></symbol>
+  <symbol id="exp-lunge" viewBox="0 0 32 32"><path d="M5 24 27 7l-6 10-4-1-2 4Zm17-11 7-9M3 18l7-6m-6 16 5-4m9 1 5-4"/><path d="M26 4h3v3"/></symbol>
+  <symbol id="exp-plunge" viewBox="0 0 32 32"><path d="M16 3v18m-5-6 5 6 5-6M9 21c-4 1-6 3-6 4s6 3 13 3 13-2 13-3-2-3-6-4m-12 3 5 1 5-1"/><path d="M10 6v4m12-4v4"/></symbol>
+  <symbol id="exp-supply" viewBox="0 0 32 32"><path d="M5 14h22v12H5Zm0 0 3-7h16l3 7M9 9v16m14-16v16m-9-11h4v4h-4Z"/><path d="M14 4h4m-2-2v4"/></symbol>
+  <symbol id="exp-apothecary" viewBox="0 0 32 32"><path d="M12 5h8m-7 1v8l-6 8c-2 3 0 5 3 5h12c3 0 5-2 3-5l-6-8V6M10 21c4-4 8 4 13 0m-8-7h2"/><path d="M26 6v7m-3-3h6M6 10v4m-2-2h4"/></symbol>
+  <symbol id="exp-altar" viewBox="0 0 32 32"><path d="M7 25h18v3H7Zm2 0 2-8h10l2 8m-8-7 1 3-2 2m-1-8c-3-2-1-5 1-7l2-5c4 4 7 9 3 12m-3-4 3 2"/><path d="M5 11h3m16 0h3"/></symbol>
+  <symbol id="exp-rescue" viewBox="0 0 32 32"><path d="M8 29V4m1 2h17l-5 6 5 6H9m6-9v6m-3-3h6M5 29h7"/><path d="M22 23l2 2m-5 1v3"/></symbol>
+  <symbol id="exp-omen" viewBox="0 0 32 32"><path d="M16 4c-4 4-8 7-8 13 0 4 3 8 8 8s8-4 8-8c0-4-2-6-3-7 1 4-1 6-2 6-1-2-3-6-3-12Zm0 13c2 2 3 4 0 6-3-2-3-4 0-6M4 15v6m24-6v6m-2-3h4m-28 0h4"/></symbol>
+  <symbol id="exp-courier" viewBox="0 0 32 32"><path d="M4 17c0 5 3 8 8 8s7-4 7-8 2-8 6-8m-5 0h5v5M7 17l3-5h5l3 5-1 6H9Zm3-8h5v3m-3 6v2m9 5h7m-4-2 4 2-4 2"/></symbol>
+  <symbol id="exp-duel" viewBox="0 0 32 32"><path d="m5 5 6 2 15 15-4 4L7 11Zm22 0-6 2-5 5m-4 4-6 6 4 4 6-6m-7 1-6 6m18-6 6 6M8 3l4 1m12-1-4 1"/></symbol>
+  <symbol id="exp-rift" viewBox="0 0 32 32"><path d="M16 3C11 8 8 13 8 18a8 8 0 0 0 16 0c0-5-3-10-8-15Zm3 4-5 8 4 3-3 8M4 9l2 3m22-3-2 3m2 13-2 2M4 25l2 2"/></symbol>
+  <symbol id="exp-forge" viewBox="0 0 32 32"><path d="M4 16h24l-5 5h-6v4l5 2v2H10v-2l4-2v-4H9Zm5-10 4-3 7 7-4 3Zm10 6 5 4M4 9l-1 3m22-8 3 1m-1 6 3-1"/></symbol>
+</svg>
+<div id="shell">
+  <canvas id="world" aria-label="雾灯遗迹游戏场景"></canvas>
+  <canvas id="world3d" aria-hidden="true"></canvas>
+  <div id="lobby" class="lobby">
+    <header class="brand">
+      <span class="brand-icon" aria-hidden="true"><img src="./art/fog-lantern-logo.webp" alt="" width="44" height="44"></span>
+      <span><strong>灰苔档案</strong><small>THE ASHMOSS ARCHIVE</small></span>
+      <span class="brand-no">远征档案 05</span>
+    </header>
+    <main class="landing" aria-labelledby="gameTitle">
+      <div class="eyebrow"><i></i> 合作动作 RPG <span></span> ARCHIVE NO. 05</div>
+      <h1 id="gameTitle">雾灯<span>遗迹</span></h1>
+      <p class="roman">FOG LANTERN RUINS</p>
+      <p class="blurb">两盏古灯熄灭后，雾封住了遗迹深处。带上短剑，找回火种，去见一见最后的守灯者。</p>
+      <section class="entry" aria-label="选择游戏方式">
+        <div class="entry-title">
+          <span>选择远征方式</span><span id="campaignStat">初次远征</span>
+        </div>
+        <button id="solo" class="button primary"><span>单人训练<small>随机旅途 · 无需联网</small></span><b aria-hidden="true">↗</b></button>
+        <label class="ally-picker" for="botTarget">
+          <span><strong>AI 补位</strong><small>可跟随、参战和救援；协助局不上榜</small></span>
+          <select id="botTarget" aria-label="AI 补位队伍规模">
+            <option value="0" selected>关闭</option><option value="2">补到 2 人</option><option value="3">补到 3 人</option><option value="4">补到 4 人</option>
+          </select>
+        </label>
+        <div class="lobby-line">
+          <label>旅人名<input id="nameInput" type="text" autocomplete="off" maxlength="14" placeholder="守灯人"></label>
+          <label>房间码<input id="codeInput" type="text" autocomplete="off" spellcheck="false" maxlength="32" placeholder="输入房间码"></label>
+        </div>
+        <div class="lobby-actions">
+          <button id="host" class="button secondary">创建房间 <span>2–4 人</span></button>
+          <button id="join" class="button secondary">加入房间 <span>↗</span></button>
+        </div>
+        <p id="onlineHint" class="entry-note" role="status">联机由 iuiu 提供。</p>
+      </section>
+      <details class="exp-fieldbook">
+        <summary><svg class="exp-icon " viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-chain"/></svg><span>短剑招式手册</span><small>同一把剑，四种打法</small><i aria-hidden="true"></i></summary>
+        <div class="exp-guide-grid">
+          <div class="exp-guide-move chain"><svg class="exp-icon " viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-chain"/></svg><div><b>三连斩</b><small><kbd data-key="attack">J</kbd> 连击 · 常规进攻</small></div></div>
+          <div class="exp-guide-move cleave"><svg class="exp-icon " viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-cleave"/></svg><div><b>破雾重斩</b><small>地面 <kbd data-key="technique">K</kbd> · 扇面清群</small></div></div>
+          <div class="exp-guide-move lunge"><svg class="exp-icon " viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-lunge"/></svg><div><b>踏雾突刺</b><small>闪避后 <kbd data-key="technique">K</kbd> · 直线追击</small></div></div>
+          <div class="exp-guide-move plunge"><svg class="exp-icon " viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-plunge"/></svg><div><b>坠灯震斩</b><small>跳起后 <kbd data-key="technique">K</kbd> · 落地震击</small></div></div>
+        </div>
+        <p>触屏用右侧武技键，跳跃或闪避时招式会自动变化。</p>
+      </details>
+    </main>
+    <aside class="lore" aria-hidden="true"><i></i><span>苔阶营地</span><small>07° / 远征入口</small></aside>
+    <footer class="lobby-footer"><span>探索 · 培养 · 同伴</span><span id="gfxLabel">2D 场景</span></footer>
+  </div>
+  <div id="hud" class="hud hidden">
+    <header class="hud-left">
+      <div class="hud-title"><span>雾灯<span class="soft">遗迹</span></span><span id="modeBadge" class="mode-badge">离线训练</span></div>
+      <div class="health-row"><div id="health" class="health" role="meter" aria-label="体力" aria-valuemin="0"><div id="healthFill"></div></div><b id="hpText">100 / 100</b></div>
+      <div id="objective" class="objective"><i></i><span>点亮遗迹的两盏雾灯</span></div>
+      <div class="skill-strip"><b id="areaName">沉灯营地</b><span class="skill-meter"><i id="skillFill"></i></span><span>震击 <em id="skillText">可用</em></span><b id="comboText"></b></div>
+      <div class="tech-chip" id="techReadout" data-move="cleave"><svg class="exp-icon exp-move-cleave" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-cleave"/></svg><svg class="exp-icon exp-move-lunge" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-lunge"/></svg><svg class="exp-icon exp-move-plunge" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-plunge"/></svg><span id="techniqueLabel">破雾重斩</span><kbd data-key="technique">K</kbd></div>
+      <div id="teamList" class="team-list" aria-label="远征队"></div>
+    </header>
+    <aside class="hud-right">
+      <div class="map-panel"><div class="map-title"><span>遗迹图</span><span id="torchHud">0 / 2 灯</span></div><canvas id="map" width="165" height="102" aria-label="遗迹地图"></canvas></div>
+      <nav class="hud-buttons" aria-label="游戏选项">
+        <button id="bagButton" class="button tool" type="button" aria-label="装备与行囊"><span>行囊</span><kbd data-key="bag">I</kbd></button>
+        <button id="soundButton" class="button tool" type="button" aria-label="切换声音" aria-pressed="false"><span>声音</span></button>
+        <button id="gfxButton" class="button tool" type="button" aria-label="切换画质"><span>2D</span></button>
+        <button id="menuButton" class="button tool" type="button" aria-label="打开远征菜单"><span>菜单</span></button>
+      </nav>
+    </aside>
+    <div id="bossHud" class="boss-hud hidden">
+      <div><b>雾壳守卫 <em id="bossStage">Ⅰ · 青铜雾壳</em></b><small id="bossStatus">最后的守灯者</small></div><span><i id="bossFill"></i></span>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <button id="useHint" class="use-hint hidden" type="button"><kbd data-key="interact">E</kbd><span>交互</span></button>
+    <section id="encounterPanel" class="encounter-panel hidden" aria-labelledby="encounterName">
+      <div class="encounter-header">
+        <span class="encounter-seal"><svg class="exp-icon exp-event-diamond" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-diamond"/></svg><svg class="exp-icon exp-event-supply" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-supply"/></svg><svg class="exp-icon exp-event-apothecary" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-apothecary"/></svg><svg class="exp-icon exp-event-altar" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-altar"/></svg><svg class="exp-icon exp-event-rescue" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-rescue"/></svg><svg class="exp-icon exp-event-omen" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-omen"/></svg><svg class="exp-icon exp-event-courier" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-courier"/></svg><svg class="exp-icon exp-event-duel" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-duel"/></svg><svg class="exp-icon exp-event-rift" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-rift"/></svg><svg class="exp-icon exp-event-forge" viewBox="0 0 32 32" aria-hidden="true"><use href="#exp-forge"/></svg></span>
+        <div class="encounter-title">
+          <span class="encounter-kicker">旅途异闻 <i aria-hidden="true"></i> 随机事件</span>
+          <b id="encounterName"></b><span id="encounterAbout"></span>
+        </div>
+      </div>
+      <div class="encounter-choices">
+        <button id="encounterPrimary" type="button"><span><b id="encounterPrimaryName"></b><small id="encounterOutcome"></small></span><span aria-hidden="true" class="encounter-arrow">↗</span></button>
+        <button id="encounterOther" type="button"><span><b id="encounterOtherName"></b><small id="encounterOtherOutcome"></small></span><span aria-hidden="true" class="encounter-arrow">↗</span></button>
+      </div>
+    </section>
+    <div id="encounterTask" class="encounter-task hidden" role="status"></div>
+    <div class="keys"><span><kbd id="moveKeys">W A S D</kbd> 奔跑</span><span><kbd data-key="attack">J</kbd> 三连斩</span><span><kbd data-key="technique">K</kbd> 武技</span><span><kbd data-key="jump">空格</kbd> 跳跃</span><span><kbd data-key="dash">Shift</kbd> 闪避</span><span><kbd data-key="skill">Q</kbd> 震击</span><span><kbd data-key="interact">E</kbd> 交互</span></div>
+    <section id="touch" class="touch" aria-label="触屏游戏操作">
+      <div id="joystick" class="joystick" aria-label="移动摇杆" role="application"><span></span><i id="stick"></i></div>
+      <div class="touch-right">
+        <button class="touch-button touch-skill" id="touchSkill" type="button" aria-label="雾灯震击">震击</button>
+        <button class="touch-button touch-technique" id="touchTechnique" type="button" aria-label="武技">重斩</button>
+        <button class="touch-button touch-use" id="touchUse" type="button" aria-label="交互">交互</button>
+        <button class="touch-button touch-jump" id="touchJump" type="button" aria-label="跳跃">跳跃</button>
+        <button class="touch-button touch-dash" id="touchDash" type="button" aria-label="闪避">闪避</button>
+        <button class="touch-button touch-attack" id="touchAttack" type="button" aria-label="斩击">斩击</button>
+      </div>
+    </section>
+  </div>
+  <div id="waiting" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="waitTitle">
+    <section class="sheet room-sheet">
+      <div class="eyebrow"><i></i> CO-OP EXPEDITION</div>
+      <h2 id="waitTitle">远征集合</h2>
+      <p id="roomState">请分享房间码。至少 2 人可出发。</p>
+      <button class="room-code" id="copyCode" type="button" aria-label="复制房间码">····</button>
+      <div id="roomRoster" class="room-roster"></div>
+      <p id="roomError" class="entry-note" role="status"></p>
+      <div class="modal-actions"><button id="roomStart" class="button primary">开始远征</button><button id="roomLeave" class="button secondary">离开房间</button></div>
+    </section>
+  </div>
+  <div id="bag" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+    <section class="sheet">
+      <div class="eyebrow"><i></i> TRAVELER'S KIT</div>
+      <h2 id="bagTitle">旅人的行囊</h2>
+      <p id="bagStats"></p>
+      <div id="items" class="item-list"></div>
+      <button id="bagClose" class="button secondary">返回遗迹</button>
+    </section>
+  </div>
+  <div id="summary" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <section class="sheet end-sheet">
+      <span class="end-mark" aria-hidden="true">✦</span>
+      <div class="eyebrow"><i></i> EXPEDITION RECORD</div>
+      <h2 id="endTitle">远征完成</h2>
+      <p id="endNote"></p>
+      <div id="endStats" class="end-stats"></div>
+      <div class="modal-actions"><button id="retry" class="button primary">再训练一次</button><button id="endLeave" class="button secondary">回到入口</button></div>
+    </section>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
+

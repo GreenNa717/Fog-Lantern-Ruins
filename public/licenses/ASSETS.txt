@@ -1,0 +1,9 @@
+Fog Lantern Ruins v2 asset credits
+
+- GLB models: Original meshes authored using Blender for this project.
+  Source generator: tools/build_ruins_models.py.
+- In-game sounds: Original procedurally synthesized audio written for this project.
+  Source generator: tools/make_fog_audio.py.
+- Lobby art: Made for this project using ImageGen.
+- Babylon.js core and glTF loaders 9.39.0: Apache License 2.0.
+- iuiu SDK 0.1.2 and UI 0.1.4: MIT, as stated by their npm package metadata.

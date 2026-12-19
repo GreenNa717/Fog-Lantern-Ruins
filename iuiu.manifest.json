@@ -30,5 +30,5 @@
     "autoDistribute": false,
     "runPreflight": true
   },
-  "releaseNotes": "新增鸦林、镜渠、赤炉三张独立单人地图；大厅精简地图命名和文案。"
+  "releaseNotes": "修复 3D 场景中 NPC、线索和事件的浮空文字上下颠倒。"
 }

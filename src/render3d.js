@@ -433,7 +433,9 @@ function makeScenePainter(canvas,engine,coarse,reduce,region,initialStage){
     c.clearRect(0,0,w,h);c.fillStyle='#142737ed';c.strokeStyle=col+'ab';c.lineWidth=3;
     c.beginPath();c.roundRect(7,7,w-14,h-14,20);c.fill();c.stroke();
     c.textAlign='center';c.textBaseline='middle';c.font='700 29px system-ui, sans-serif';c.fillStyle='#f3eadb';
-    c.fillText((point.kind==='npc'?'…  ':point.kind==='clue'?'◇  ':'✦  ')+point.name,w*.5,h*.5+1,w-38);tex.update(false);
+    c.fillText((point.kind==='npc'?'…  ':point.kind==='clue'?'◇  ':'✦  ')+point.name,w*.5,h*.5+1,w-38);
+    // Canvas starts at the top; Babylon's camera-facing plane UVs start at the bottom.
+    tex.update(true);
     const m0=new StandardMaterial('story name ink '+point.id,scene);
     m0.diffuseTexture=tex;m0.opacityTexture=tex;tex.hasAlpha=true;m0.useAlphaFromDiffuseTexture=true;m0.disableLighting=true;
     m0.emissiveColor=Color3.White();m0.specularColor=Color3.Black();m0.backFaceCulling=false;

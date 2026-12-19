@@ -25,6 +25,20 @@ try{
  if(process.env.FOG_RENDER_SHOTS)await mkdir(process.env.FOG_RENDER_SHOTS,{recursive:true});
  const page=await app.newPage({viewport:{width:960,height:720}});
  const errors=[],consoleErrors=[];
+ if(three)await page.addInitScript(()=>{
+   window.__signTextureUploads=[];
+   for(const Ctor of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+     if(!Ctor)continue;
+     const original=Ctor.prototype.texImage2D;
+     Ctor.prototype.texImage2D=function(...args){
+       const image=args.at(-1);
+       if(image instanceof HTMLCanvasElement&&image.width===384&&image.height===78){
+         window.__signTextureUploads.push(Boolean(this.getParameter(this.UNPACK_FLIP_Y_WEBGL)));
+       }
+       return Reflect.apply(original,this,args);
+     };
+   }
+ });
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',msg=>{if(msg.type()==='error')consoleErrors.push(msg.text())});
  await page.route(u=>u.origin!==origin, r=>r.abort('blockedbyclient'));
@@ -50,6 +64,12 @@ try{
    await page.locator('#menuButton').click();
    await page.locator('[data-hub-action="leave"]').click();
    await page.waitForFunction(sel=>document.querySelector(sel).dataset.map==='ruins',canv,{timeout:18000});
+ }
+ if(three){
+   const uploads=await page.evaluate(()=>window.__signTextureUploads);
+   assert.ok(uploads.length>0,'Chinese billboard canvas reached the WebGL texture upload');
+   assert.ok(uploads.every(Boolean),'Every billboard canvas must upload bottom-up to match plane UVs');
+   console.log('Verified upright billboard texture uploads:',uploads.length);
  }
  assert.deepEqual(errors,[]);console.log('No page errors after map switches. Console errors:',consoleErrors.slice(0,3));
 }finally{

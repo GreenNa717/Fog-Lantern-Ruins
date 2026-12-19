@@ -22,7 +22,7 @@ test('offline equipped fallback is still honored, never trusted as online combat
  assert.deepEqual(b.players.b.owned,['ash']);
 });
 test('v3 co-op holds in waiting with fewer than two and caps at four',()=>{
- const s=newWorld('online');assert.equal(s.version,5);
+ const s=newWorld('online');assert.equal(s.version,6);
  assert.equal(addPlayer(s,'p','房主'),true);assert.equal(startWorld(s),false);
  syncRoster(s,[{id:'p',name:'房主'},{id:'q',name:'来客'}]);assert.equal(startWorld(s),true);
  const m=id=>({id,name:id});syncRoster(s,[m('p'),m('q'),m('r'),m('s'),m('extra')]);assert.equal(Object.keys(s.players).length,4);

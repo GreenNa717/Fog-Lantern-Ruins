@@ -66,8 +66,14 @@ export function mountHub({root=globalThis.document?.querySelector('#shell'),onAc
   const nav=doc.createElement('nav');
   nav.className='fog-hub-lobby';nav.setAttribute('aria-label','营地菜单');
   nav.innerHTML='<span class="fh-nav-title">营地导览 <small data-fh-glance></small></span><div class="fh-nav-links"><button type="button" data-hub-open="home">主菜单</button><button type="button" data-hub-open="progress">成长</button><button type="button" data-hub-open="shop">营地商城</button><button type="button" data-hub-open="settings">设置</button></div>';
+  const utilityBar=root.querySelector('#campUtilities');
+  if(utilityBar){
+    nav.querySelector('.fh-nav-links').innerHTML='<button type="button" data-hub-open="progress">成长</button><button type="button" data-hub-open="shop">营地商店</button>';
+    utilityBar.append(nav);
+  } else {
   const entry=root.querySelector('#lobby .entry');
   if(entry)entry.insertAdjacentElement('afterend',nav);else (root.querySelector('#lobby')||root).append(nav);
+  }
   const overlay=doc.createElement('div');
   overlay.className='fog-hub';overlay.dataset.fogHub='';overlay.hidden=true;
   overlay.innerHTML='<section class="fh-sheet" role="dialog" aria-modal="true" aria-labelledby="fog-hub-title"><header class="fh-header"><div><span class="fh-kicker">灰苔档案 · CAMP JOURNAL</span><h2 id="fog-hub-title" tabindex="-1"></h2></div><button type="button" data-hub-action="close" class="fh-close" aria-label="关闭菜单">×</button></header><nav class="fh-tabs" aria-label="营地功能"></nav><div class="fh-content"></div><p role="status" aria-live="polite" class="fh-notice"></p></section>';
@@ -107,7 +113,7 @@ export function mountHub({root=globalThis.document?.querySelector('#shell'),onAc
     tabs.innerHTML=[origin==='pause'?'pause':'home','progress','shop','settings'].map(m=>'<button type="button" data-hub-page="'+m+'"'+(m===currentTab?' aria-current="page"':'')+'>'+PAGES[m][0]+'</button>').join('');
     if(menu==='home'||menu==='pause'){
       const st=progressionStage(progress);
-      content.innerHTML='<div class="fh-intro"><span class="fh-chapter">ARCHIVE 04</span><h3>'+ (menu==='pause'?'深雾歇脚':'回到沉灯营地')+'</h3><p>'+ (menu==='pause'?'检查操作和营地装备。单人模式会暂停，联机队友的远征继续。':'决定下一次远征的流派、检查键位，或翻阅旅人生涯。')+'</p><div class="fh-metrics"><span><b>Lv. '+st.level+'</b> '+st.current.label+'</span><span><b>'+progress.coins+'</b> 雾币</span><span><b>'+makePlanTitle(progress)+'</b> 当前流派</span></div></div><div class="fh-tiles"><button class="fh-btn fh-gold" type="button" data-hub-action="'+(menu==='pause'?'resume':'solo')+'">'+(menu==='pause'?'继续远征':'开始单人远征')+'</button><button class="fh-btn" type="button" data-hub-page="progress">查看成长路线</button><button class="fh-btn" type="button" data-hub-page="shop">前往营地商城</button><button class="fh-btn" type="button" data-hub-page="settings">调整操作</button></div>'+(menu==='pause'?'<div class="fh-foot"><button type="button" class="fh-btn" data-hub-action="leave">结束本局，返回营地</button></div>':'');
+      content.innerHTML='<div class="fh-intro"><span class="fh-chapter">ARCHIVE 10</span><h3>'+ (menu==='pause'?'深雾歇脚':'回到沉灯营地')+'</h3><p>'+ (menu==='pause'?'检查操作和营地装备。单人模式会暂停，联机队友的远征继续。':'决定下一次远征的流派、检查键位，或翻阅旅人生涯。')+'</p><div class="fh-metrics"><span><b>Lv. '+st.level+'</b> '+st.current.label+'</span><span><b>'+progress.coins+'</b> 雾币</span><span><b>'+makePlanTitle(progress)+'</b> 当前流派</span></div></div><div class="fh-tiles"><button class="fh-btn fh-gold" type="button" data-hub-action="'+(menu==='pause'?'resume':'solo')+'">'+(menu==='pause'?'继续远征':'按大厅选择出发')+'</button><button class="fh-btn" type="button" data-hub-page="progress">查看成长路线</button><button class="fh-btn" type="button" data-hub-page="shop">前往营地商城</button><button class="fh-btn" type="button" data-hub-page="settings">调整操作</button></div>'+(menu==='pause'?'<div class="fh-foot"><button type="button" class="fh-btn" data-hub-action="leave">结束本局，返回营地</button></div>':'');
     } else if(menu==='progress'){
       const st=progressionStage(progress);
       const perks=['起始状态','体力上限 +6','攻击 +2','体力上限再 +4','攻击再 +2','体力上限再 +4'];

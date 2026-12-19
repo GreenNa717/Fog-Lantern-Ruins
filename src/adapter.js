@@ -5,8 +5,8 @@ import { mountGameOverlay } from '@iuiu-game/ui';
 
 const SLOT = 'fog-lantern-profile-v5';
 const BOARD = 'expedition-v5';
-const SNAPSHOT_EVENT = 'fog-lantern/snapshot/v5';
-const ACTION_EVENT = 'fog-lantern/action/v5';
+const SNAPSHOT_EVENT = 'fog-lantern/snapshot/v6';
+const ACTION_EVENT = 'fog-lantern/action/v6';
 const EDGE = 'https://11i.xyz';
 const MAX_PACKET = 40_000;
 
@@ -49,7 +49,7 @@ export function normalizeInput(value) {
 }
 
 export function checkSnapshot(value) {
-  if (!ownObject(value) || value.version !== WORLD_VERSION || value.encounters!=null&&(!Array.isArray(value.encounters)||value.encounters.length!==0) || !Number.isSafeInteger(value.tick) || value.tick < 0 || !ownObject(value.players)) return false;
+  if (!ownObject(value) || value.version !== WORLD_VERSION || value.encounters!=null&&(!Array.isArray(value.encounters)||value.encounters.length!==0) || !Number.isSafeInteger(value.tick) || value.tick < 0 || value.round!=null&&(!Number.isSafeInteger(value.round)||value.round<0) || !ownObject(value.players)) return false;
   if(![0,2,3,4].includes(value.botTarget)||typeof value.assisted!=='boolean'||(value.botTarget>0)!==value.assisted)return false;
   const players = Object.entries(value.players);
   if (players.length > 4 || players.some(([id, p]) => !safeId(id) || !ownObject(p) || !Number.isFinite(p.x) || !Number.isFinite(p.y) || (p.bot===true)!==isBotId(id) || (p.bot===true&&!value.assisted) || (!humanIdOk(id)&&!isBotId(id)))) return false;
@@ -72,7 +72,7 @@ function normalizeProfile(value) {
 
 function connectError(error) {
   const s = String(error?.message ?? '');
-  if (s.includes('RPG_ROOM_VERSION')) return '这个房间不是雾灯遗迹 v5；请让房主用同版本重新创建房间。';
+  if (s.includes('RPG_ROOM_VERSION')) return '这个房间不是雾灯遗迹 v6；请让房主用同版本重新创建房间。';
   if (/\b404\b/.test(s)) return '没找到房间，请检查邀请码。';
   if (/\b409\b/.test(s)) return '房间已满，或房间状态发生变化。';
   if (/\b401\b|\b403\b/.test(s)) return 'iuiu 登录或项目授权未通过。';
@@ -206,7 +206,7 @@ export function createTransport({
     if (!ownObject(payload) || payload.hostId !== senderId || !Number.isSafeInteger(payload.seq) || payload.seq < 1) return false;
     if (incomingHost === senderId && payload.seq <= incomingSeq) return false;
     if (!checkSnapshot(payload.snapshot)||payload.snapshot.botTarget!==roomBotTarget) return false;
-    const reset = senderId !== incomingHost || currentSnapshot && payload.snapshot.tick < currentSnapshot.tick;
+    const reset = senderId !== incomingHost || currentSnapshot && (payload.snapshot.tick < currentSnapshot.tick || (payload.snapshot.round??0)!==(currentSnapshot.round??0));
     if (reset) smoothed.clear();
     incomingHost = senderId;
     incomingSeq = payload.seq;
@@ -265,7 +265,7 @@ export function createTransport({
         if (!active()) return null;
         const options = { stateThrottleMs: 50, autoReconnect: true };
         const next = mode === 'create'
-          ? await client.rooms.create({ maxPlayers: 4, isPublic: false, name: '雾灯遗迹 v5 · 组队副本', initialState: { fogLantern: { protocol: WORLD_VERSION, tick: 0, botTarget:requestedTarget } } }, options)
+          ? await client.rooms.create({ maxPlayers: 4, isPublic: false, name: '雾灯遗迹 v6 · 组队副本', initialState: { fogLantern: { protocol: WORLD_VERSION, tick: 0, botTarget:requestedTarget } } }, options)
           : await client.rooms.join(code, options);
         if (!active()) { next.leave(); return null; }
         if (mode === 'join' && next.state?.fogLantern?.protocol !== WORLD_VERSION) { next.leave(); throw new Error('RPG_ROOM_VERSION'); }

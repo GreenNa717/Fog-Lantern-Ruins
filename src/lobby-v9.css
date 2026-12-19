@@ -1,0 +1,81 @@
+#lobby{background-color:#121c2a;--rule:#a9876261}
+#lobby:before{background-image:linear-gradient(90deg,#152231f7,#1a2837c9 39%,#111c27a6 100%),var(--fog-cover,none);background-position:center,center}
+#lobby .brand,.campaign-landing,.lobby-footer{max-width:1510px}
+.campaign-landing{padding:4px clamp(20px,4vw,74px) 18px;grid-template-columns:minmax(240px,1fr) minmax(520px,2.8fr);gap:16px clamp(22px,3vw,54px)}
+.campaign-hero{padding-top:clamp(12px,5vh,60px)}
+.campaign-entry{position:relative;background:linear-gradient(155deg,#263444f4,#111b29fa 75%);border-color:#aa866375;box-shadow:0 20px 60px #080d1690}
+.campaign-head{padding-right:105px;min-height:46px;margin-bottom:10px;flex-wrap:wrap;gap:3px 11px}
+.campaign-head small{font-size:9px;color:#dab887;letter-spacing:.21em}
+.campaign-head h2{font-size:clamp(22px,3vw,36px);letter-spacing:.04em;color:#fbebce}
+.campaign-head>span{font-size:10px;color:#adbfcb}
+.friend-shortcut{position:absolute;right:clamp(13px,1.8vw,23px);top:clamp(13px,1.8vw,23px);min-height:36px;background:#202e3c;color:#edcf9d;border-color:#bc9b656e;font-size:12px;white-space:nowrap}
+.friend-shortcut:hover{background:#343a45;border-color:#c49d6b}
+.campaign-section legend{color:#f1e4cc;font-size:14px}
+.featured-maps{gap:8px}
+.featured-maps .map-face{display:flex;isolation:isolate;justify-content:flex-end;min-height:143px;overflow:hidden;padding:10px;border:1px solid #b9976e82;background:#202d3b;color:#fff4df;box-shadow:inset 0 0 14px #0d141c50}
+.featured-maps .map-card-art{position:absolute;inset:0;z-index:-2;background-color:#304252;background-position:center;background-size:cover;transition:transform .25s ease}
+.featured-maps .map-face:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#151e2b0b 15%,#151e2b27 40%,#101823ea 91%);}
+.featured-maps .map-face .exp-icon{display:none}
+.featured-maps .campaign-card strong{font-size:clamp(13px,1.55vw,21px);line-height:1.16;padding:0;letter-spacing:.025em}
+.featured-maps .campaign-card small{font-size:11px;color:#decdb4}
+.featured-maps .map-face .map-difficulty{position:absolute;top:9px;left:8px;font-size:10px;padding:3px 6px;border-radius:5px;background:#13202bde;border:1px solid #cdaf786d;color:#f2d8a2}
+.featured-maps input:checked+.map-face{border-color:#ffd28e;box-shadow:inset 0 0 0 1px #e7b776,0 0 16px #c7a1602f}
+.featured-maps input:checked+.map-face:after{top:8px;right:8px;border-radius:50%;padding:3px 5px;background:#e8bb7c;color:#231e21}
+.featured-maps .campaign-card:hover .map-card-art{transform:scale(1.06)}
+.featured-maps .campaign-cleared{font-size:9px;background:#142536e6;color:#f8e0af}
+.legacy-maps summary{width:max-content;max-width:100%;min-height:30px;padding:7px 2px;color:#ccd5dc}
+#roleOptions .campaign-card-face{min-height:46px;display:grid;grid-template-columns:18px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:7px;row-gap:2px;background:#192736;border-color:#8d9bab65}
+#roleOptions .campaign-card .exp-icon{grid-row:1/3;align-self:center;width:17px;height:17px}
+#roleOptions .campaign-card strong,#roleOptions .campaign-card small{grid-column:2;padding-right:5px}
+#roleOptions .campaign-card input:checked+.campaign-card-face{background:#323747;border-color:#e1b777;box-shadow:inset 0 0 0 1px #d3aa66}
+#roleOptions .campaign-card input:checked+.campaign-card-face:after{color:#ffd99a;right:4px;top:3px}
+.role-preview{display:grid;grid-template-columns:clamp(136px,24%,205px) 1fr;gap:12px;align-items:center;min-height:85px;padding:7px 10px;margin:3px 0 10px;background:linear-gradient(112deg,#172536,#202c3a);border:1px solid #8f9aac64;border-radius:8px}
+.role-preview .campaign-selection{margin:0;font-size:12px;color:#cbd2dc;display:grid;gap:3px;min-height:0}
+.role-preview .campaign-selection strong{color:#fae2b3}
+.role-preview .role-tactic{color:#edf0f4;font-weight:650}
+.role-preview .role-mechanics{font-size:10px;color:#b7c3cf}
+#roleDemo{display:block;width:100%;max-height:75px;overflow:hidden;color:var(--demo-tint,#f3ca8a);background:#131d2b;border-radius:6px}
+.role-demo-grid{fill:none;stroke:#91aeb91d}
+.role-hero{fill:currentColor;stroke:#fff4d2;stroke-width:1.5}
+.role-enemy circle{fill:#a96f62;stroke:#ffe0bd;stroke-width:1.4}.role-enemy path{fill:none;stroke:#281b20}
+.role-trace,.role-bolt,.role-mark{fill:none;stroke:currentColor;stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+#roleDemo:is([data-role=keeper],[data-role=guardian],[data-role=mender],[data-role=frost],[data-role=trapper],[data-role=tide]) .role-trace{opacity:.62;animation:role-ring 2.8s ease-out infinite}
+#roleDemo:is([data-role=keeper],[data-role=guardian],[data-role=mender]) .role-trace{transform-origin:calc(50% - 71px) center;translate:-71px 0}
+#roleDemo[data-role=guardian] .role-trace{animation-name:role-shield;stroke-dasharray:5 3}
+#roleDemo:is([data-role=mender],[data-role=trapper]) .role-mark{opacity:.68;translate:-71px 0;animation:role-pulse 2.8s ease-in-out infinite}
+#roleDemo[data-role=trapper] .role-mark{rotate:45deg;transform-origin:-62px center}
+#roleDemo[data-role=trapper] .role-trace{translate:-71px 0;animation-delay:.9s}
+#roleDemo:is([data-role=ranger],[data-role=lancer]) .role-bolt{opacity:.62;stroke-dasharray:127;animation:role-shot 2.8s ease-out infinite}
+#roleDemo[data-role=lancer] .role-hero{animation:role-dash 2.8s ease-in-out infinite}
+#roleDemo[data-role=frost] .role-trace{stroke-dasharray:4 3}
+#roleDemo[data-role=frost] :is(.e-one,.e-three) circle{animation:role-ice 2.8s ease-out infinite}
+#roleDemo[data-role=tide] .e-one{animation:role-pull-a 2.8s ease-in-out infinite}
+#roleDemo[data-role=tide] .e-three{animation:role-pull-b 2.8s ease-in-out infinite}
+@keyframes role-ring{0%{opacity:0;scale:.35}37%{opacity:1}68%,100%{opacity:0;scale:1.56}}
+@keyframes role-shield{0%,100%{opacity:.24}30%,71%{opacity:1}}
+@keyframes role-pulse{0%,100%{opacity:.25}35%,74%{opacity:1}}
+@keyframes role-shot{0%,13%{stroke-dashoffset:127;opacity:0}40%{stroke-dashoffset:0;opacity:1}80%,100%{opacity:0}}
+@keyframes role-dash{0%,18%,100%{translate:0}43%,79%{translate:102px 0}}
+@keyframes role-ice{0%,23%,100%{fill:#a96f62}40%,77%{fill:#9cc9ef;stroke:#d8f4ff}}
+@keyframes role-pull-a{0%,100%{translate:0}40%,78%{translate:-5px 12px}}
+@keyframes role-pull-b{0%,100%{translate:0}40%,78%{translate:-5px -12px}}
+.campaign-entry .launch-selected{background:linear-gradient(110deg,#f5ce8a,#d5a261);border-color:#f3d29b;color:#211d21}
+.campaign-entry .launch-selected small{color:#483426}
+@media(max-width:900px) and (min-width:711px){.campaign-landing{grid-template-columns:minmax(175px,.8fr) minmax(480px,2.7fr);gap:15px;padding-inline:18px}}
+@media(max-width:710px){
+  #lobby{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  #lobby .brand{padding:9px 14px 8px}.brand-icon{scale:.82;margin-inline:-2px 0}
+  .campaign-landing{gap:7px;padding:2px 11px 8px}.campaign-hero{padding-top:0}.campaign-hero h1{font-size:clamp(35px,9vw,55px)}
+  .campaign-entry{padding:9px 10px}.campaign-head{min-height:30px;margin-bottom:9px;padding-right:84px}.campaign-head h2{font-size:21px}.campaign-head>span{display:none}
+  .friend-shortcut{right:10px;top:9px;font-size:11px;padding:6px 7px;min-height:34px}
+  .featured-maps{gap:4px}.featured-maps .map-face{min-height:111px;padding:6px;gap:4px}
+  .featured-maps .campaign-card strong{font-size:clamp(11px,3.45vw,16px)}.featured-maps .campaign-card small{font-size:clamp(9px,2.45vw,11px)}
+  .featured-maps .map-face .map-difficulty{top:5px;left:4px;font-size:9px;padding:2px 4px}.featured-maps input:checked+.map-face:after{top:5px;right:4px;padding:1px 3px}
+  #roleOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #roleOptions .campaign-card-face{min-height:44px}
+  .role-preview{grid-template-columns:minmax(66px,30%) 1fr;gap:7px;padding:6px;min-height:74px}
+  .role-preview .campaign-selection{font-size:11px}
+  .campaign-entry .launch-selected{position:fixed;z-index:2;left:50%;bottom:max(7px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:calc(100% - 22px);min-height:53px;border:1px solid #ffe4af;box-shadow:0 5px 18px #0b101b,0 0 0 5px #17212ede}
+  .campaign-entry .launch-selected:active:not(:disabled){transform:translate(-50%,1px)}
+  #lobby:has(.join-line input:focus,.party-options input:focus) .launch-selected{position:relative;left:0;bottom:auto;width:100%;transform:none}
+}

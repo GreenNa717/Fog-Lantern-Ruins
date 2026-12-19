@@ -55,5 +55,5 @@ export function describeEncounter(e,p){
   case 'forge': primary=(40+tier*5)+' 秒内武技冷却缩短 0.14 秒';other=(40+tier*5)+' 秒内武技范围增加 18';break;
   case 'rescue': primary='击退 '+(tier===2?2:1)+' 只雾兽后，获得 '+(10+tier*2)+' 雾银';other='不战斗，获得 2 雾银';break;
  }
- return {...def,primary,other,blocked};
+ return {...def,...(e.name?{name:e.name}:{}),...(e.description?{description:e.description}:{}),primary,other,blocked};
 }

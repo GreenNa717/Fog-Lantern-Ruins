@@ -9,7 +9,7 @@ const param = (v=0) => ({
   value: v, cancelScheduledValues() {},
   setTargetAtTime(target) { this.value = target; },
 });
-function mocks({ unavailable = false } = {}) {
+function mocks({ unavailable = false, delayed = '', fallback = false } = {}) {
   const requests = [], sources = [], contexts = [];
   const node = () => ({ connect() {}, disconnect() {} });
   class AudioContext {
@@ -32,17 +32,24 @@ function mocks({ unavailable = false } = {}) {
       return me;
     }
   }
+  let releaseDelayed;
+  const delayGate=new Promise(resolve=>{releaseDelayed=resolve;});
+  if(fallback)AudioContext.prototype.createBuffer=function(_channels,n,rate){
+    const data=new Float32Array(n);
+    return {duration:n/rate,sample:'@fallback',getChannelData:()=>data};
+  };
   let ms = 1000;
   const sound=createGameAudio({
     AudioContextClass: unavailable ? null : AudioContext,
     fetchAsset: async url => {
       requests.push(url);
+      if(delayed&&url===delayed)await delayGate;
       return {ok:true,arrayBuffer:async()=>Uint8Array.from(url,(c)=>c.charCodeAt(0)).buffer};
     },
     assetUrl: name=>name,
     nowMillis: () => ms,
   });
-  return {sound,contexts,requests,sources,advance:t=>{ms+=t;}};
+  return {sound,contexts,requests,sources,releaseDelayed,advance:t=>{ms+=t;}};
 }
 
 test('starts muted and makes no request or audio context until opt in', async () => {
@@ -170,5 +177,116 @@ test('v4 releases choose dedicated SFX, with an extra material impact only on co
  advance(220);
  sound.play('plunge',{...act(15),hitConfirmed:false});
  assert.deepEqual(sources.filter(x=>!x.loop).map(x=>x.buffer.sample),['tech-windup','tech-cleave','tech-lunge','hit-stone','tech-plunge']);
+ sound.dispose();
+});
+
+test('v6 contact mixes follow release type and cap mixed pack hits at two layers',async()=>{
+ const {sound,sources,advance}=mocks();
+ await sound.unlock();sound.setEnabled(true);await settle();
+ const play=(kind,eventId,attackId,material)=>sound.play(kind,{eventId,attackId,material,attackerId:'keeper',hitConfirmed:true});
+ assert.ok(play('cleave',10,10));
+ assert.ok(play('hit',11,10,'flesh'));
+ assert.ok(play('hit',12,10,'metal'));
+ assert.equal(play('hit',13,10,'stone'),false);
+ advance(210);
+ assert.ok(play('lunge',14,14));
+ assert.ok(play('hit',15,14,'flesh'));
+ advance(210);
+ assert.ok(play('plunge',16,16));
+ assert.ok(play('hit',17,16,'flesh'));
+ const hits=sources.filter(v=>v.buffer.sample.startsWith('hit-'));
+ assert.deepEqual(hits.map(v=>v.buffer.sample),['hit-flesh','hit-metal','hit-flesh','hit-flesh']);
+ assert.deepEqual(hits.map(v=>Math.round((v.startTime-1)*1000)),[27,27,8,21]);
+ assert.ok(hits[2].playbackRate.value>hits[0].playbackRate.value&&hits[3].playbackRate.value<hits[0].playbackRate.value);
+ sound.dispose();
+});
+
+test('fresh expedition event stream does not suppress identical early attack indices',async()=>{
+ const {sound,sources}=mocks();
+ await sound.unlock();sound.setEnabled(true);await settle();
+ const attack={eventId:1,attackId:1,attackerId:'keeper',combo:1};
+ assert.ok(sound.play('sweep',attack));
+ assert.equal(sound.play('sweep',attack),false);
+ sound.resetEvents();
+ assert.ok(sound.play('sweep',attack));
+ assert.equal(sources.filter(v=>v.buffer.sample==='sweep').length,2);
+ sound.dispose();
+});
+
+test('v8 still has no autoplay requests; trusted-start sequence audibly enables regular cues',async()=>{
+ const {sound,contexts,requests,sources}=mocks();
+ assert.equal(sound.setEnabled(true),true);
+ assert.equal(sound.prime({roleId:'tide',stageId:'docks'}),false);
+ assert.equal(sound.play('sweep'),false);
+ assert.deepEqual([contexts.length,requests.length,sources.length],[0,0,0]);
+ assert.equal(await sound.unlock(),true);
+ assert.ok(sound.prime({roleId:'tide',stageId:'docks'}));
+ await settle();
+ assert.ok(requests.includes('skill-tide'));
+ assert.ok(requests.includes('ambience-docks'));
+ assert.ok(sound.play('sweep',{eventId:1,hitConfirmed:false}));
+ assert.ok(sources.some(v=>v.buffer.sample==='sweep'&&v.started));
+ sound.setEnabled(false);
+ assert.equal(sound.play('sweep',{eventId:2}),false);
+ sound.dispose();
+});
+
+test('v8 has audibly distinct role, riposte and puzzle/dialogue cues', async()=>{
+ const {sound,sources,advance}=mocks();
+ sound.setEnabled(true);await sound.unlock();await settle();
+ const variants=[['keeper',undefined,'skill'],['guardian',undefined,'skill-guard'],['ranger',undefined,'skill-arrow'],
+  ['mender',undefined,'skill-mend'],['frost','chill','skill-frost'],['trapper','plant','skill-trap-set'],
+  ['trapper','blast','skill-trap-blast'],['lancer','charge','skill-lancer'],['tide','pull','skill-tide']];
+ let eid=0;
+ for(const [roleId,variant] of variants){
+  assert.ok(sound.play('skill',{roleId,variant,eventId:++eid,attackId:eid}));await settle();
+  sources.filter(v=>!v.loop&&!v.stopped).forEach(v=>v.stop());advance(200);
+ }
+ assert.ok(sound.play('riposte',{eventId:++eid,attackId:eid,weapon:'riposte',hitConfirmed:false}));
+ assert.equal(sound.play('hit',{eventId:++eid,attackId:eid-1,hitConfirmed:false}),false);
+ await settle();sources.filter(v=>!v.loop&&!v.stopped).forEach(v=>v.stop());
+ const story=[['storyOpen','npc','story-talk'],['storyOpen','clue','story-clue'],['storyOpen','puzzle','story-puzzle'],
+  ['puzzleStep',undefined,'puzzle-step'],['puzzleWrong',undefined,'puzzle-wrong'],['puzzleSolved',undefined,'puzzle-solved'],['npcTrade',undefined,'npc-trade']];
+ for(const [kind,storyKind] of story){
+  assert.ok(sound.play(kind,{storyKind,eventId:++eid}));advance(20);
+ }
+ // Cold buffers complete out of order; every distinct semantic clip should play exactly once.
+ await settle();
+ assert.deepEqual(sources.filter(v=>!v.loop).map(v=>v.buffer.sample).sort(),[...variants.map(v=>v[2]),'tech-riposte',...story.map(v=>v[2])].sort());
+ sound.dispose();
+});
+
+test('campaign field ambience changes with the map, not just entering battle',async()=>{
+ const {sound,sources}=mocks();sound.setEnabled(true);await sound.unlock();await settle();
+ sound.setScene('field','frost');await settle();
+ sound.setScene('field','docks');await settle();
+ sound.setScene('field','mines');await settle();
+ sound.setScene('boss','mines');await settle();
+ const loops=sources.filter(v=>v.loop);
+ assert.deepEqual(loops.map(v=>v.buffer.sample),['ambience-field','ambience-frost','ambience-docks','ambience-mines','ambience-boss']);
+ assert.ok(loops.slice(0,-1).every(v=>v.stopped));
+ assert.equal(Boolean(loops.at(-1).stopped),false);
+ sound.dispose();
+});
+
+test('a delayed local weapon asset has one timely fallback, never a delayed duplicate',async()=>{
+ const {sound,sources,requests,releaseDelayed}=mocks({delayed:'tech-riposte',fallback:true});
+ sound.setEnabled(true);await sound.unlock();await settle();
+ assert.equal(sound.play('riposte',{eventId:1,attackId:1,hitConfirmed:false}),true);
+ await new Promise(resolve=>setTimeout(resolve,70));
+ assert.deepEqual(sources.filter(v=>!v.loop).map(v=>v.buffer.sample),['@fallback']);
+ releaseDelayed();await settle();
+ assert.deepEqual(sources.filter(v=>!v.loop).map(v=>v.buffer.sample),['@fallback']);
+ assert.deepEqual(requests.filter(x=>x==='tech-riposte'),['tech-riposte']);
+ sound.dispose();
+});
+
+test('a soft background scene transition does not swallow a queued actual attack',async()=>{
+ const {sound,sources,releaseDelayed}=mocks({delayed:'tech-riposte'});
+ sound.setEnabled(true);await sound.unlock();await settle();
+ assert.ok(sound.play('riposte',{eventId:99,attackId:99}));
+ sound.setScene('boss');releaseDelayed();
+ await settle();
+ assert.ok(sources.some(v=>v.buffer.sample==='tech-riposte'&&!v.loop));
  sound.dispose();
 });

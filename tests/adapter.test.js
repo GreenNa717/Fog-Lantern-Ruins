@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { checkSnapshot, createTransport, normalizeInput, resolveIuiuConfig } from '../src/adapter.js';
 
 const config = { endpoint: 'https://11i.xyz', projectId: 'proj_test', publishableKey: 'pk_test_1234' };
-const state = (tick, guestX = 20) => ({ version: 5, botTarget:0, assisted:false, mode: 'online', phase: 'active', tick, players: { 'p-host': { x: 10, y: 10 }, 'p-guest': { x: guestX, y: 10 } }, enemies: [], drops: [], torches: [], events: [], boss: null });
+const state = (tick, guestX = 20) => ({ version: 6, botTarget:0, assisted:false, mode: 'online', phase: 'active', tick, players: { 'p-host': { x: 10, y: 10 }, 'p-guest': { x: guestX, y: 10 } }, enemies: [], drops: [], torches: [], events: [], boss: null });
 
 function fixtures(myPlayerId, hostPlayerId = 'p-host', now) {
   const listeners = new Map();
@@ -21,7 +21,7 @@ function fixtures(myPlayerId, hostPlayerId = 'p-host', now) {
     for (const cb of listeners.get(channel) ?? []) cb(...args);
   }
   const room = {
-    roomCode: 'FOG1', myPlayerId, hostPlayerId, connected: true, state: { fogLantern: { protocol: 5 } },
+    roomCode: 'FOG1', myPlayerId, hostPlayerId, connected: true, state: { fogLantern: { protocol: 6 } },
     players: [{ playerId: 'p-host', displayName: 'Host', state: {} }, { playerId: 'p-guest', displayName: 'Guest', state: {} }],
     get isHost() { return this.myPlayerId === this.hostPlayerId; },
     on: listen,
@@ -96,8 +96,8 @@ test('create private four-seat room and sync roster only with valid sequenced pe
   assert.equal(f.actions[0][1].isPublic, false);
   assert.deepEqual(f.events[0].players.map(p => p.id), ['p-host','p-guest']);
   const move = { seq: 5, mx: 0.75, interact: true };
-  f.deliver('fog-lantern/action/v5', move, 'p-outsider');
-  f.deliver('fog-lantern/action/v5', move, 'p-guest');
+  f.deliver('fog-lantern/action/v6', move, 'p-outsider');
+  f.deliver('fog-lantern/action/v6', move, 'p-guest');
   f.room.players[1].state.input = move;
   f.deliver('players', f.room.players);
   f.deliver('players', f.room.players);
@@ -118,11 +118,11 @@ test('guest trusts only actual host sender, discards stale state and interpolate
   assert.deepEqual(f.actions[0], ['join','FOG1']);
   assert.equal(f.adapter.sendSnapshot(state(1)), false);
   const first = { seq: 1, hostId: 'p-host', snapshot: state(1) };
-  f.deliver('fog-lantern/snapshot/v5', first, 'p-guest');
+  f.deliver('fog-lantern/snapshot/v6', first, 'p-guest');
   assert.equal(f.states.length, 0);
-  f.deliver('fog-lantern/snapshot/v5', first, 'p-host');
-  f.deliver('fog-lantern/snapshot/v5', first, 'p-host');
-  f.deliver('fog-lantern/snapshot/v5', { ...first, seq: 2, snapshot: state(2, 95) }, 'p-host');
+  f.deliver('fog-lantern/snapshot/v6', first, 'p-host');
+  f.deliver('fog-lantern/snapshot/v6', first, 'p-host');
+  f.deliver('fog-lantern/snapshot/v6', { ...first, seq: 2, snapshot: state(2, 95) }, 'p-host');
   assert.equal(f.states.length, 2);
   assert.equal(f.states.at(-1).players['p-guest'].x, 95);
   const x = f.adapter.sampleSnapshot(1/60).players['p-guest'].x;
@@ -130,7 +130,7 @@ test('guest trusts only actual host sender, discards stale state and interpolate
   f.room.hostPlayerId = 'p-guest';
   f.deliver('host', 'p-guest', true);
   assert.equal(f.events.at(-1).isHost, true);
-  f.deliver('fog-lantern/snapshot/v5', { ...first, seq: 3 }, 'p-host');
+  f.deliver('fog-lantern/snapshot/v6', { ...first, seq: 3 }, 'p-host');
   assert.equal(f.states.length, 2);
   assert.equal(f.adapter.sendSnapshot(state(3)), true);
   assert.equal(f.actions.at(-1)[1].hostId, 'p-guest');
@@ -144,7 +144,7 @@ test('guest uses SDK player states, and sends one immediate action on the rising
   f.adapter.sendInput({seq:2, mx:1, interact:true});
   f.adapter.sendInput({seq:2, mx:1, interact:true});
   assert.equal(f.actions.filter(x=>x[0]==='input').length,2);
-  const edges=f.actions.filter(x=>x[0]==='fog-lantern/action/v5');
+  const edges=f.actions.filter(x=>x[0]==='fog-lantern/action/v6');
   assert.equal(edges.length,1);
   assert.equal(edges[0][2],'p-host');
   f.adapter.leave();
@@ -179,50 +179,50 @@ test('rank board uses one short-lived token per run and explicit opt-in push', a
   assert.equal(f.actions.at(-1)[0],'overlayDestroy');
 });
 
-test('v5 action edge sends a lantern skill once and rejects earlier rooms', async () => {
+test('v6 action edge sends a lantern skill once and rejects earlier rooms', async () => {
   const guest=fixtures('p-guest');
   await guest.adapter.joinRoom({ code:'FOG1' });
   guest.adapter.sendInput({ seq:1, skill:true });
   guest.adapter.sendInput({ seq:2, skill:true });
-  const actions=guest.actions.filter(row=>row[0]==='fog-lantern/action/v5');
+  const actions=guest.actions.filter(row=>row[0]==='fog-lantern/action/v6');
   assert.equal(actions.length,1);
   assert.equal(actions[0][1].skill,true);
   guest.adapter.leave();
   guest.room.state={fogLantern:{protocol:3}};
-  await assert.rejects(guest.adapter.joinRoom({ code:'FOG1' }),/不是雾灯遗迹 v5/);
+  await assert.rejects(guest.adapter.joinRoom({ code:'FOG1' }),/不是雾灯遗迹 v6/);
 });
 
 test('jump gets one low-latency action and no duplicate when holding or repeating across SDK channels', async () => {
   const g=fixtures('p-guest');
   await g.adapter.joinRoom({code:'FOG1'});
   for (const [seq,jump] of [[1,true],[2,true],[3,false],[4,true]]) g.adapter.sendInput({seq,jump});
-  const emitted=g.actions.filter(a=>a[0]==='fog-lantern/action/v5');
+  const emitted=g.actions.filter(a=>a[0]==='fog-lantern/action/v6');
   assert.deepEqual(emitted.map(a=>[a[1].seq,a[1].jump]),[[1,true],[4,true]]);
   assert.equal(normalizeInput({seq:1,jump:'on'}).jump,false);
   const h=fixtures('p-host');
   await h.adapter.createRoom();
   const packet={seq:10,jump:true};
-  h.deliver('fog-lantern/action/v5',packet,'p-guest');
+  h.deliver('fog-lantern/action/v6',packet,'p-guest');
   h.room.players[1].state.input=packet;
   h.deliver('players',h.room.players);
   assert.equal(h.events.filter(e=>e.type==='input'&&e.input.jump).length,1);
   g.adapter.leave();h.adapter.leave();
 });
 
-test('v5 technique sends one reliable action edge, never submits solo choices',async()=>{
+test('v6 technique sends one reliable action edge, never submits solo choices',async()=>{
  const g=fixtures('p-guest'),h=fixtures('p-host');
  await g.adapter.joinRoom({code:'FOG1'});await h.adapter.createRoom();
  for(const [seq,technique] of [[1,true],[2,true],[3,false],[4,true]])g.adapter.sendInput({seq,technique,encounter:'primary'});
- const actions=g.actions.filter(a=>a[0]==='fog-lantern/action/v5');
+ const actions=g.actions.filter(a=>a[0]==='fog-lantern/action/v6');
  assert.deepEqual(actions.map(a=>[a[1].seq,a[1].technique]),[[1,true],[4,true]]);
  assert.equal(Object.hasOwn(actions[0][1],'encounter'),false);
- h.deliver('fog-lantern/action/v5',actions[0][1],'p-guest');
+ h.deliver('fog-lantern/action/v6',actions[0][1],'p-guest');
  h.room.players[1].state.input=actions[0][1];h.deliver('players',h.room.players);
  assert.equal(h.events.filter(e=>e.type==='input'&&e.input.technique).length,1);
  g.adapter.leave();h.adapter.leave();
 });
 
-test('AI fill creates a v5 room using game metadata, snapshots only valid ally slots, and disables score tokens', async()=>{
+test('AI fill creates a v6 room using game metadata, snapshots only valid ally slots, and disables score tokens', async()=>{
  const f=fixtures('p-host');
  const result=await f.adapter.createRoom({name:'Host',botTarget:4});
  assert.equal(result.botTarget,4);

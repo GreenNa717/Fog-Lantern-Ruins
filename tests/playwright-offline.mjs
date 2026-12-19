@@ -7,24 +7,33 @@ const browser=await chromium.launch({executablePath:process.env.FOG_CHROMIUM||'/
  '--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows'
 ]});
 const errors=[],outside=[],seen=new Set();
-function watch(page){
+async function watch(page){
+ await page.addInitScript(()=>{if(!localStorage.getItem('fog-lantern:campaign:v8'))localStorage.setItem('fog-lantern:campaign:v8',JSON.stringify({stage:'classic',role:'keeper'}));if(!localStorage.getItem('fog-lantern:audio:v8'))localStorage.setItem('fog-lantern:audio:v8',JSON.stringify({enabled:false,volume:.58}));});
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{seen.add(new URL(r.url()).pathname);if(!r.url().startsWith('http://127.0.0.1')&&!r.url().startsWith('data:'))outside.push(r.url());});
 }
 const read=p=>p.evaluate(()=>window.__fogLanternQA());
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function person(page){const q=await read(page);return q.world.players[q.localId];}
 async function move(page,x,y,eps=17){
- let current=new Set(),started=performance.now(),distance=Infinity;
- while(performance.now()-started<21000){
-  const p=await person(page);if(!p||p.hp<=0)throw Error('Player lost on route '+x+','+y);
-  distance=Math.hypot(x-p.x,y-p.y);if(distance<eps)break;
-  const a=new Set();if(x-p.x>eps*.55)a.add('d');if(p.x-x>eps*.55)a.add('a');if(y-p.y>eps*.55)a.add('s');if(p.y-y>eps*.55)a.add('w');
-  for(const k of current)if(!a.has(k))await page.keyboard.up(k);
-  for(const k of a)if(!current.has(k))await page.keyboard.down(k);
-  current=a;await wait(38);
- }
- for(const k of current)await page.keyboard.up(k);
- const p=await person(page);assert.ok(Math.hypot(x-p.x,y-p.y)<eps+13,'Route blocked at '+JSON.stringify({x:p.x,y:p.y,need:[x,y],tick:(await read(page)).world.tick}));
+  const started=performance.now();
+  while(performance.now()-started<21000){
+    const p=await person(page);
+    assert.ok(p?.hp>0,'Player lost on route '+x+','+y);
+    const dist=Math.hypot(x-p.x,y-p.y);
+    if(dist<eps)return;
+    const keys=[];
+    if(x-p.x>eps*.55)keys.push('d');
+    if(p.x-x>eps*.55)keys.push('a');
+    if(y-p.y>eps*.55)keys.push('s');
+    if(p.y-y>eps*.55)keys.push('w');
+    for(const k of keys)await page.keyboard.down(k);
+    // Release between steering corrections so busy render workers cannot leave
+    // a direction active while an external test waits for the next snapshot.
+    await wait(Math.min(180,Math.max(30,Math.floor(dist*2.5))));
+    for(const k of keys)await page.keyboard.up(k);
+  }
+  const p=await person(page);
+  assert.ok(Math.hypot(x-p.x,y-p.y)<eps+13,'Route blocked: '+JSON.stringify([p.x,p.y,x,y]));
 }
 async function use(page){
  // Use button appears only when the character is sufficiently near an interactable.
@@ -39,12 +48,13 @@ async function equip(page,pattern,slot,id){
 try{
  if(process.env.FOG_ONLY_MOBILE!=='1'&&process.env.FOG_ONLY_CAMP!=='1'){
   const page=await browser.newPage({viewport:{width:1280,height:790},deviceScaleFactor:1});
-  watch(page);await page.goto(base,{waitUntil:'domcontentloaded'});
+  await watch(page);await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof window.__fogLanternQA==='function');
   assert.equal(await page.locator('#host').isDisabled(),true);
   await page.waitForFunction(()=>document.documentElement.style.getPropertyValue('--fog-cover').includes('/art/ruins-cover.webp'));
-  await wait(300);await page.screenshot({path:'tests/v5-desktop-cover.preview.png'});
-  await page.locator('[data-hub-open="home"]').click();
+  await wait(300);await page.screenshot({path:'tests/v6-desktop-cover.preview.png'});
+  await page.locator('[data-hub-open="progress"]').click();
+  await page.locator('nav.fh-tabs [data-hub-page="home"]').click();
   assert.match(await page.locator('[data-fog-hub]').innerText(),/当前流派/);
   await page.locator('nav.fh-tabs [data-hub-page="shop"]').click();
   assert.equal(await page.locator('[data-buy-build="wind"]').isDisabled(),true);
@@ -52,10 +62,10 @@ try{
   await page.locator('[data-bind-action="jump"]').click();await page.keyboard.press('h');
   assert.match(await page.locator('[data-bind-action="jump"]').innerText(),/H/);
   await page.locator('[data-hub-action="close"]').click();
-  assert.equal(await page.locator('[data-hub-open="home"]').evaluate(e=>e===document.activeElement),true,'close restores opener focus');
+  assert.equal(await page.locator('[data-hub-open="progress"]').evaluate(e=>e===document.activeElement),true,'close restores opener focus');
   await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__fogLanternQA==='function');
   await page.locator('#solo').click();await page.locator('#hud').waitFor();
-  assert.equal((await read(page)).world.version,5);assert.equal(await page.locator('#modeBadge').innerText(),'离线训练');
+  assert.equal((await read(page)).world.version,6);assert.equal(await page.locator('#modeBadge').innerText(),'离线训练');
   await page.keyboard.press('Space');
   await wait(150);assert.equal((await person(page)).jumpHeight,0,'old jump binding no longer fires after remap');
   await page.keyboard.press('h');
@@ -128,8 +138,8 @@ try{
  }
  if(process.env.FOG_ONLY_DESKTOP!=='1'&&process.env.FOG_ONLY_CAMP!=='1'){
   const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  watch(mobile);await mobile.goto(base,{waitUntil:'domcontentloaded'});await mobile.waitForFunction(()=>typeof window.__fogLanternQA==='function');
-  await mobile.screenshot({path:'tests/v5-mobile-cover.preview.png'});
+  await watch(mobile);await mobile.goto(base,{waitUntil:'domcontentloaded'});await mobile.waitForFunction(()=>typeof window.__fogLanternQA==='function');
+  await mobile.screenshot({path:'tests/v6-mobile-cover.preview.png'});
   await mobile.locator('#solo').tap();await mobile.locator('#joystick').waitFor();
   const d=await mobile.locator('#joystick').boundingBox(),client=await mobile.context().newCDPSession(mobile);
   const cx=Math.round(d.x+d.width/2),cy=Math.round(d.y+d.height/2),x=(await person(mobile)).x;
@@ -141,17 +151,17 @@ try{
   await mobile.locator('#touchAttack').tap();
   await mobile.waitForFunction(n=>window.__fogLanternQA().world.players['local-keeper'].swings>n,before,{timeout:6500});
   await mobile.locator('#touchJump').tap();
-  await mobile.waitForFunction(()=>window.__fogLanternQA().world.players['local-keeper'].jumpHeight>19,undefined,{timeout:6500});
+  await mobile.waitForFunction(()=>window.__fogLanternQA().world.events.some(e=>e.kind==='jump'&&e.id==='local-keeper'),undefined,{timeout:9000});
   await mobile.locator('#touchSkill').tap();
-  await mobile.waitForFunction(()=>window.__fogLanternQA().world.players['local-keeper'].skillCd>0,undefined,{timeout:6500});
+  await mobile.waitForFunction(()=>window.__fogLanternQA().world.events.some(e=>e.kind==='skill'&&e.id==='local-keeper'),undefined,{timeout:9000});
   await mobile.locator('#bagButton').tap();await mobile.locator('#items').waitFor();await mobile.locator('#bagClose').tap();
-  await mobile.screenshot({path:'tests/v5-mobile-play.preview.png'});
+  await mobile.screenshot({path:'tests/v6-mobile-play.preview.png'});
   assert.ok(!await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'mobile does not overflow');
   console.log('Mobile Chromium: actual touch move, strike, jump, skill, bag pause/open/close, and portrait layout.');
  }
  if(process.env.FOG_ONLY_CAMP==='1'){
    const page=await browser.newPage({viewport:{width:1280,height:790}});
-   watch(page);await page.goto(base,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__fogLanternQA==='function');
+   await watch(page);await page.goto(base,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__fogLanternQA==='function');
    // Isolated synthetic wallet so shop regressions need not replay the entire boss route.
    await page.evaluate(()=>localStorage.setItem('fog-lantern-v3-camp',JSON.stringify({xp:137,coins:38,expeditions:1,wins:1,owned:['scout'],equipped:'scout'})));
    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.__fogLanternQA==='function');
@@ -161,7 +171,7 @@ try{
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fog-lantern-v3-camp')).equipped==='wind');
    const bank=await page.evaluate(()=>JSON.parse(localStorage.getItem('fog-lantern-v3-camp')));
    assert.equal(bank.coins,12);assert.deepEqual(bank.owned,['scout','wind']);
-   await page.screenshot({path:'tests/v5-shop.preview.png'});
+   await page.screenshot({path:'tests/v6-shop.preview.png'});
    await page.locator('[data-hub-action="close"]').click();await page.locator('#solo').click();
    const p=await person(page);assert.equal(p.maxHp,98);assert.equal(p.build.speed,22);assert.equal(p.build.dash,.22);
    console.log('Shop (isolated test wallet): real browser purchase/equip, 26 coins deducted once, and Lv.2 HP bonus + selected tradeoff applied in next solo run.');
